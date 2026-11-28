@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'config.dart';
+
 import 'screens/login_screen.dart';
 import 'screens/splash_gate.dart';
 import 'services/app_services.dart';
@@ -13,6 +15,12 @@ import 'widgets/expand_route.dart';
 ///   flutter run -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:8097
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // 2026-11-29 Vercel 배포: 웹 링크의 ?server= 로 서버 주소를 받는다(RUNTIME 빌드일 때만)
+  await AppConfig.load();
+  if (AppConfig.missingRuntimeServer) {
+    runApp(const _NoServerApp());
+    return;
+  }
   Apple.init(); // 아이폰이면(또는 웹 ?ios=1) iOS 전용 디자인 켜기
   await ThemeController.load(); // 저장해 둔 다크/화이트 모드
   await PushService.init(); // FCM(푸시): google-services.json 이 없으면 조용히 꺼짐
@@ -101,4 +109,30 @@ class _SbScroll extends MaterialScrollBehavior {
   @override
   Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) =>
       Apple.on ? child : super.buildOverscrollIndicator(context, child, details);
+}
+
+/// Vercel 화면을 서버 주소 없이 열었을 때(맥 서버가 꺼져 있거나 옛 링크) 안내만 보여 준다.
+class _NoServerApp extends StatelessWidget {
+  const _NoServerApp();
+
+  @override
+  Widget build(BuildContext context) {
+    return const MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        body: Center(
+          child: Padding(
+            padding: EdgeInsets.all(32),
+            child: Text(
+              '쓰바다 서버 주소가 없는 링크예요.\n\n'
+              '서버를 켠 맥에서 웹배포_서버_공유.command 를 실행하면\n'
+              '접속 링크가 만들어져요. 그 링크로 다시 열어 주세요.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16, height: 1.6),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

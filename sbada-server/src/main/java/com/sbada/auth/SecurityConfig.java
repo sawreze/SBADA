@@ -80,6 +80,8 @@ public class SecurityConfig {
             cors.setMaxAge(3600L);
             UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
             source.registerCorsConfiguration("/api/**", cors);
+            // 2026-11-29 Vercel 배포: 물품 목록은 GraphQL(게이트웨이 → 물품 서버)이라 /graphql 도 허용
+            source.registerCorsConfiguration("/graphql", cors);
             http.cors(c -> c.configurationSource(source));
         }
         http
