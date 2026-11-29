@@ -16,6 +16,7 @@ import '../widgets/item_card.dart';
 import '../widgets/net_image.dart';
 import '../widgets/offline_view.dart';
 import '../widgets/score_widgets.dart';
+import '../widgets/web_layout.dart';
 import 'item_detail_screen.dart';
 import 'notifications_screen.dart';
 import 'region_screen.dart';
@@ -633,38 +634,47 @@ class _FeedScreenState extends State<FeedScreen> {
         child: EmptyView(emoji: '🔍', title: '아직 추천할 물건이 없어요', message: '다른 사람이 물건을 올리면 여기에 보여요.'),
       );
     }
-    return SliverList.separated(
-      itemCount: feed.items.length + 1,
-      separatorBuilder: (context, i) =>
-          i == 0 ? const SizedBox.shrink() : const Divider(height: 1, indent: 16, endIndent: 16),
-      itemBuilder: (context, i) {
-        if (i == 0) {
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            child: Text('선호도 40% + 가격 적합도 30% + 신선도 15% + 인기도 15%', style: sbCaption),
-          );
-        }
-        final rec = feed.items[i - 1];
-        return ItemTile(
-          item: rec.item,
-          onTap: () => _open(rec.item),
-          trailing: GestureDetector(
-            onTap: () => showScoreSheet(context, rec, title: '왜 추천됐나요?'),
-            child: ScoreText(rec.score),
-          ),
-          footer: ReasonChips(
-            rec.reasons,
-            // 첫 이유(민트 칩)만 보여 준다. 아래 회색 칩('내 ○○와 비슷한 가격')은 지움(2026-10-22 사용자 요청) —
-            // 전체 이유는 오른쪽 점수를 누르면 나오는 '왜 추천됐나요?' 시트에 그대로 있다
-            max: 1,
-            extra: [
-              if (rec.requestStatus == 'REQUESTED')
-                Pill('교환 요청 보냄', color: Sb.greenSoft, textColor: Sb.green, bold: true),
-            ],
-          ),
-        );
-      },
-    );
+    Widget tile(BuildContext context, int i) {
+      final rec = feed.items[i];
+      return ItemTile(
+        item: rec.item,
+        onTap: () => _open(rec.item),
+        trailing: GestureDetector(
+          onTap: () => showScoreSheet(context, rec, title: '왜 추천됐나요?'),
+          child: ScoreText(rec.score),
+        ),
+        footer: ReasonChips(
+          rec.reasons,
+          // 첫 이유(민트 칩)만 보여 준다. 아래 회색 칩('내 ○○와 비슷한 가격')은 지움(2026-10-22 사용자 요청) —
+          // 전체 이유는 오른쪽 점수를 누르면 나오는 '왜 추천됐나요?' 시트에 그대로 있다
+          max: 1,
+          extra: [
+            if (rec.requestStatus == 'REQUESTED')
+              Pill('교환 요청 보냄', color: Sb.greenSoft, textColor: Sb.green, bold: true),
+          ],
+        ),
+      );
+    }
+
+    final n = feed.items.length;
+    return SliverMainAxisGroup(slivers: [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+          child: Text('선호도 40% + 가격 적합도 30% + 신선도 15% + 인기도 15%', style: sbCaption),
+        ),
+      ),
+      // 2026-11-30 웹 넓은 화면 · 아이패드: 2~3칸 격자(web_layout.dart)
+      adaptiveItemSliver(
+        count: n,
+        itemBuilder: tile,
+        single: SliverList.separated(
+          itemCount: n,
+          separatorBuilder: (context, i) => const Divider(height: 1, indent: 16, endIndent: 16),
+          itemBuilder: tile,
+        ),
+      ),
+    ]);
   }
 
   Widget _latest(List<Item> items) {
@@ -673,10 +683,15 @@ class _FeedScreenState extends State<FeedScreen> {
         child: EmptyView(emoji: '📭', title: _query != null ? "'$_query' 검색 결과가 없어요" : '이 카테고리에는 아직 물건이 없어요'),
       );
     }
-    return SliverList.separated(
-      itemCount: items.length,
-      separatorBuilder: (context, i) => const Divider(height: 1, indent: 16, endIndent: 16),
-      itemBuilder: (context, i) => ItemTile(item: items[i], onTap: () => _open(items[i])),
+    Widget tile(BuildContext context, int i) => ItemTile(item: items[i], onTap: () => _open(items[i]));
+    return adaptiveItemSliver(
+      count: items.length,
+      itemBuilder: tile,
+      single: SliverList.separated(
+        itemCount: items.length,
+        separatorBuilder: (context, i) => const Divider(height: 1, indent: 16, endIndent: 16),
+        itemBuilder: tile,
+      ),
     );
   }
 }

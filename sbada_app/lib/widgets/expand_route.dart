@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 
 import '../theme/app_theme.dart';
 import '../util/apple.dart';
+import 'web_layout.dart';
 
 /// 화면 전환 하나로 모은 곳.
 ///  - 안드로이드: 지금 그대로(MaterialPageRoute)
@@ -13,6 +14,9 @@ import '../util/apple.dart';
 ///         누른 칸을 못 찾으면 iOS 기본 화면 전환(오른쪽에서 밀려 들어오기 · 왼쪽 끝 밀어서 뒤로).
 /// 쓰는 법: MaterialPageRoute(builder: …) 자리에 appRoute(builder: …)
 PageRoute<T> appRoute<T>({required WidgetBuilder builder, RouteSettings? settings, bool fullscreenDialog = false}) {
+  // 2026-11-30 웹 넓은 화면: 다음 화면은 가운데 카드(최대 900)로(web_layout.dart WebPage). 좁으면 그대로
+  final page = builder;
+  builder = (context) => WebPage(child: page(context));
   if (!Apple.on) return MaterialPageRoute<T>(builder: builder, settings: settings, fullscreenDialog: fullscreenDialog);
   final origin = ExpandOrigin.take();
   if (origin == null || fullscreenDialog) {

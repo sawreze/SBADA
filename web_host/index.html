@@ -7,9 +7,9 @@
     <meta name="description" content="사진만 찍으면 AI가 중고 시세로 값을 매겨 주고, 비슷한 값의 물건을 가진 이웃과 바로 바꾸는 물물교환 앱" />
     <link rel="icon" href="/app/favicon.png" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-    <link rel="stylesheet" href="/host.css?v=2026.11.30-1" />
+    <link rel="stylesheet" href="/host.css?v=2026.11.30-2" />
   </head>
-  <!-- 2026-11-30 사용자 요청: 웹 화면 + 위쪽 '웹 | 휴대폰' 전환(GSAP).
+  <!-- 2026-11-30 사용자 요청: 웹 화면(꽉 차게) + 위쪽 '웹 | 아이패드 | 휴대폰' 전환(GSAP).
        앱(Flutter, /app/)은 iframe 하나로만 띄우고, 전환할 때 iframe 을 옮기지 않고 모양만 바꿔서 로그인 · 화면 상태가 그대로 남는다. -->
   <body class="mode-web">
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -34,6 +34,9 @@
         <button type="button" role="tab" data-mode="web" aria-selected="true">
           <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>웹
         </button>
+        <button type="button" role="tab" data-mode="tablet" aria-selected="false">
+          <svg viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2.5" /><path d="M11 18.5h2" /></svg>아이패드
+        </button>
         <button type="button" role="tab" data-mode="phone" aria-selected="false">
           <svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></svg>휴대폰
         </button>
@@ -45,17 +48,18 @@
       </div>
     </header>
 
-    <!-- 웹: 위 막대 아래를 꽉 채움 / 휴대폰: 아이폰 틀(390 × 844 화면) 안 -->
+    <!-- 웹: 위 막대 아래를 꽉 채움 / 아이패드: 아이패드 틀(820 × 1180 화면) / 휴대폰: 아이폰 틀(390 × 844 화면) -->
     <div class="device" id="device">
       <span class="btn-side btn-action" aria-hidden="true"></span>
       <span class="btn-side btn-vol-up" aria-hidden="true"></span>
       <span class="btn-side btn-vol-down" aria-hidden="true"></span>
       <span class="btn-side btn-power" aria-hidden="true"></span>
+      <span class="cam" aria-hidden="true"></span>
       <div class="bezel">
         <div class="screen">
           <iframe id="app" title="쓰바다 앱" allow="geolocation; clipboard-write; fullscreen; payment"></iframe>
           <div class="status" aria-hidden="true">
-            <span class="time" id="time">9:41</span>
+            <span class="time"><span id="time">9:41</span><span class="date" id="date"></span></span>
             <span class="island"></span>
             <span class="icons">
               <svg viewBox="0 0 18 12" class="sig"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
@@ -69,6 +73,6 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-    <script src="/host.js?v=2026.11.30-1"></script>
+    <script src="/host.js?v=2026.11.30-2"></script>
   </body>
 </html>

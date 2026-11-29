@@ -20,7 +20,7 @@ Future<void> main() async {
   // 2026-11-29 Vercel 배포: 웹 링크의 ?server= 로 서버 주소를 받는다(RUNTIME 빌드일 때만)
   await AppConfig.load();
   listenHost((type, value) {
-    if (type == 'phone') AppConfig.phoneFrame.value = value;
+    if (type == 'frame') AppConfig.deviceFrame.value = AppConfig.normalizeFrame(value);
   });
   if (AppConfig.missingRuntimeServer) {
     runApp(const _NoServerApp());
@@ -55,8 +55,8 @@ class _SbadaAppState extends State<SbadaApp> {
   void initState() {
     super.initState();
     Sb.darkMode.addListener(_onThemeChanged);
-    // 2026-11-30 웹 시연 페이지의 '웹 | 휴대폰' 전환: 새로고침 없이 모양(iOS 디자인 · 틀 여백)만 바꾼다
-    AppConfig.phoneFrame.addListener(_onThemeChanged);
+    // 2026-11-30 웹 시연 페이지의 '웹 | 아이패드 | 휴대폰' 전환: 새로고침 없이 모양(iOS 디자인 · 틀 여백 · 배치)만 바꾼다
+    AppConfig.deviceFrame.addListener(_onThemeChanged);
     // 토큰이 만료되면(401) 로그인 화면으로 돌아간다
     widget.services.api.onUnauthorized = () async {
       if (_handlingUnauthorized) return;
@@ -74,7 +74,7 @@ class _SbadaAppState extends State<SbadaApp> {
   @override
   void dispose() {
     Sb.darkMode.removeListener(_onThemeChanged);
-    AppConfig.phoneFrame.removeListener(_onThemeChanged);
+    AppConfig.deviceFrame.removeListener(_onThemeChanged);
     super.dispose();
   }
 

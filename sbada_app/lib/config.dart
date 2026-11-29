@@ -17,11 +17,24 @@ class AppConfig {
   );
   static const _prefKey = 'runtime_server_url';
 
-  /// 웹 시연 페이지의 '휴대폰' 모드(휴대폰 틀 안에서 도는 중)인지. 주소의 ?phone=1 로 시작하고,
-  /// 그 뒤로는 시연 페이지가 보내는 메시지(host_bridge)로 바뀐다. 켜지면 iOS 디자인 + 상태 표시줄 자리 비우기.
-  /// 2026-11-30 사용자 요청
-  static final ValueNotifier<bool> phoneFrame =
-      ValueNotifier(kIsWeb && Uri.base.queryParameters['phone'] == '1');
+  /// 웹 시연 페이지에서 어떤 기기 틀 안에서 도는지: '' = 틀 없음(웹) · 'phone' = 아이폰 · 'tablet' = 아이패드.
+  /// 주소의 ?frame=phone|tablet (예전 ?phone=1 도 됨)로 시작하고, 그 뒤로는 시연 페이지 메시지(host_bridge)로 바뀐다.
+  /// 틀 안에서는 iOS 디자인 + 상태 표시줄 · 홈 막대 자리 비우기. 2026-11-30 사용자 요청
+  static final ValueNotifier<String> deviceFrame = ValueNotifier(_initialFrame());
+
+  static String _initialFrame() {
+    if (!kIsWeb) return '';
+    final q = Uri.base.queryParameters;
+    final f = q['frame'] ?? (q['phone'] == '1' ? 'phone' : '');
+    return normalizeFrame(f);
+  }
+
+  /// 알 수 없는 값은 '' (틀 없음)
+  static String normalizeFrame(Object? v) => v == 'phone' || v == 'tablet' ? v as String : '';
+
+  static bool get inPhoneFrame => deviceFrame.value == 'phone';
+  static bool get inTabletFrame => deviceFrame.value == 'tablet';
+  static bool get inDeviceFrame => deviceFrame.value.isNotEmpty;
 
   /// 서버 주소(끝에 / 없음). 앱 시작 때 [load] 가 RUNTIME 값을 채운다.
   static String apiBaseUrl =

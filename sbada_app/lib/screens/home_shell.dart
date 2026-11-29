@@ -100,30 +100,23 @@ class _HomeShellState extends State<HomeShell> {
     s.refreshBadges();
   }
 
-  /// 웹 넓은 화면의 탭 한 칸: 자기 화면 쌓기(Navigator) + 지도 말고는 읽기 좋은 폭으로 가운데
+  /// 웹 넓은 화면 · 아이패드의 탭 한 칸: 자기 화면 쌓기(Navigator)로 메뉴 옆 공간을 꽉 채운다.
+  /// 상세 · 채팅방처럼 다음 화면은 appRoute 가 가운데 카드(WebPage)로 감싼다.
   Widget _wideTab(int i) {
-    final nav = Navigator(
-      key: _navKeys[i],
-      onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => _pages[i]),
-    );
-    if (i == 1) return nav; // 동네지도는 넓을수록 좋다
-    return Center(
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: WebLayout.contentMaxWidth),
-        decoration: BoxDecoration(
-          color: Sb.base,
-          border: Border.symmetric(vertical: BorderSide(color: Sb.line)),
-        ),
-        child: nav,
+    return ColoredBox(
+      color: Sb.base,
+      child: Navigator(
+        key: _navKeys[i],
+        onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => _pages[i]),
       ),
     );
   }
 
-  Widget _buildWide(BuildContext context) {
+  Widget _buildWide(BuildContext context, {required bool compact}) {
     return Scaffold(
-      backgroundColor: Sb.bg,
+      backgroundColor: Sb.base,
       body: Row(children: [
-        WebSideBar(tabs: _tabs, index: _index, onTap: _select, onRegister: _register),
+        WebSideBar(tabs: _tabs, index: _index, onTap: _select, onRegister: _register, compact: compact),
         Expanded(
           child: IndexedStack(index: _index, children: [
             for (var i = 0; i < _pages.length; i++)
@@ -136,8 +129,15 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    // 2026-11-30 웹 넓은 화면(가로 900 이상): 아래 탭바 대신 왼쪽 메뉴
-    if (WebLayout.isWide(context)) return _buildWide(context);
+    // 2026-11-30 웹 · 아이패드: 아래 탭바 대신 왼쪽 메뉴(넓으면 글자 메뉴, 아이패드 · 중간 폭은 아이콘 메뉴)
+    switch (WebLayout.shellMode(context)) {
+      case ShellMode.wide:
+        return _buildWide(context, compact: false);
+      case ShellMode.rail:
+        return _buildWide(context, compact: true);
+      case ShellMode.mobile:
+        break;
+    }
     return Scaffold(
       // 목록이 유리 탭바 뒤로 비쳐 보이도록 몸통을 탭바 아래까지 늘린다
       extendBody: true,

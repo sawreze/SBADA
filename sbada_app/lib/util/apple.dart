@@ -26,10 +26,10 @@ class Apple {
   @visibleForTesting
   static bool? debugOverride;
 
-  /// 웹 시연 페이지의 '휴대폰' 모드(아이폰 틀 안)에서도 iOS 디자인으로 보여 준다(2026-11-30)
+  /// 웹 시연 페이지의 '휴대폰 · 아이패드' 모드(기기 틀 안)에서도 iOS 디자인으로 보여 준다(2026-11-30)
   static bool get on =>
       debugOverride ??
-      (_webPreview || AppConfig.phoneFrame.value || (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS));
+      (_webPreview || AppConfig.inDeviceFrame || (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS));
 
   /// 가벼운 '톡' 진동(탭 이동 · 선택)
   static void tick() {
