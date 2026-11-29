@@ -1,83 +1,92 @@
-# 🌊 스바다 — AI가 값을 매겨 주는 물물교환 앱
+# 쓰바다 (SBADA) — 쓰던 물건으로 세상을 바꾸다
 
-> 쓰던 물건을 사진으로 찍으면 **AI(Gemma)가 중고 시세로 가격을 매기고**, **비슷한 가격대**의 물건을 찾아
-> **채팅** 또는 **바로 바꾸기**(상대가 **수락**해야 성사)로 교환하는 Android 앱입니다.
+<p align="center">
+  <img src="docs/screenshots/register.png" width="230" alt="물건 올리기 · AI 가격" />
+  <img src="docs/screenshots/offer.png" width="230" alt="교환 요청 받기" />
+  <img src="docs/screenshots/chat-deal.png" width="230" alt="채팅 속 거래 카드" />
+</p>
+<p align="center"><sub>왼쪽부터 물건 올리기(AI 가격) · 받은 교환 제안 — 디자인 시안 / 채팅 속 거래 카드 — 실제 앱(iOS 시뮬레이터)</sub></p>
 
-| 구분 | 기술 (교재 기준) |
+안 쓰는 물건, 집에 하나씩은 꼭 있잖아요. 버리기는 아깝고 중고로 팔자니 가격 정하는 게 제일 귀찮았어요.
+"이거 얼마 받아야 하지?" 하다가 결국 서랍에 다시 넣게 되더라고요.
+
+그래서 만들었습니다. **사진만 찍으면 AI가 중고 시세로 값을 매겨 주고, 비슷한 값의 물건을 가진 이웃과 바로 바꿀 수 있는 물물교환 앱**이에요.
+돈을 주고받는 대신 물건끼리 바꾸는 게 핵심이고, 값이 조금 차이 나면 추가요금으로 맞출 수 있게 했어요.
+
+수업(AI 활용 모바일 앱 풀스택 개발) 과제로 시작했는데, 하다 보니 욕심이 생겨서 서버를 세 개로 나누고 결제·배송 흐름까지 넣게 됐습니다.
+
+**🔗 웹으로 써 보기:** https://sbada-bluesky22.vercel.app
+(화면은 Vercel에 있고 서버는 제 맥북에서 돌아가요. 그래서 제가 서버를 켜 둔 동안 받은 링크로만 접속돼요. 시연 계정 `demo@sbada.test` / `sbada1234`)
+
+---
+
+## 이런 걸 할 수 있어요
+
+**📸 사진 찍으면 AI가 가격을 매겨 줘요**
+물건 사진과 상태(새 것 같음 · 사용감 적음 · 많음)를 고르면 Gemma가 새 제품 가격에서 얼마나 내려왔는지 이유와 함께 알려 줘요.
+"출시 2년 지난 모델 −70,000원, 케이스 모서리 흠집 −40,000원"처럼요. 적정 범위와 신뢰도도 같이 나와서 그대로 올리거나 고칠 수 있어요.
+
+**🔄 비슷한 값의 물건끼리 매칭**
+내 물건과 가격대가 비슷한 이웃 물건을 먼저 보여 줘요. 마음에 들면 **바로 바꾸기**로 요청을 보내고, 상대가 수락하면 거래가 성사돼요.
+값이 안 맞으면 받는 쪽이 **추가요금**을 요청할 수 있고, 보내는 쪽이 결제하면 거래가 끝날 때까지 앱이 보관했다가 넘겨줘요.
+
+**💬 채팅 안에서 거래가 끝까지 이어져요**
+요청 → 수락 → 추가요금 결제 → 운송장 입력 → 배송 현황 → 후기까지, 따로 화면을 찾아다니지 않아도 채팅방 카드 하나에서 진행돼요.
+두 사람 모두 운송장을 넣어야 배송이 시작되고, 7일 안에 안 보내면 자동으로 취소·환불돼요.
+
+**📍 동네 기반**
+GPS로 내 동네를 잡고, 지도에서 근처 물건을 볼 수 있어요. 동네는 두 개까지 등록할 수 있어요.
+
+**🍎 아이폰은 아이폰답게**
+같은 Flutter 코드지만 iOS에서는 리퀴드 글래스 탭바, 펼쳐지는 화면 전환, 햅틱을 따로 넣었어요. 안드로이드는 머티리얼 그대로고요.
+
+> 결제와 지갑은 **시연용**이에요. 토스페이먼츠 테스트 키만 쓰고 실제 돈은 오가지 않아요.
+
+---
+
+## 어떻게 만들었나
+
+<p align="center"><img src="docs/diagrams/architecture.png" width="760" alt="전체 아키텍처" /></p>
+
+처음엔 서버 하나였는데, 물건·사진·AI 쪽이 무거워지면서 나머지 기능까지 같이 느려지는 게 보여서 서버를 셋으로 나눴어요(MSA).
+
+| | |
 |---|---|
-| 앱 | Flutter 3.47 · Dart 3.13 · `http` · `image_picker` · `shared_preferences` · Android 에뮬레이터 |
-| 서버 | Spring Boot 4.1.1 · Java 21 · Gradle 9.7.1 · Spring Security + JWT(jjwt 0.13, HS256) |
-| DB | H2 파일 DB(`./data/sbada`) · Spring Data JPA(Hibernate) |
-| 실시간 | WebSocket(`/ws`) — 채팅·알림 / FCM(선택) — 앱이 꺼져 있을 때 |
-| AI | Gemma 4 — Google AI Studio(`gemma-4-26b-a4b-it`) 또는 로컬 Ollama(`gemma4:e4b`), 없으면 기준가 추정 |
-| MSA | 서버 3개(메인 8097 · 물품 8099 · 결제 8098) · 서버끼리 gRPC · 이벤트는 Kafka · 물품 목록은 GraphQL → `docs/msa.md` |
+| 앱 | Flutter (iOS · Android · Web) |
+| 메인 서버 `:8097` | Spring Boot 4 · Java 21 — 회원, 교환, 채팅, 알림 + 나머지 서버로 넘겨주는 게이트웨이 |
+| 물품 서버 `:8099` | 물건 · 사진 · AI 가격 · 추천 · 찜, 목록 조회는 GraphQL |
+| 결제 서버 `:8098` | 시연용 지갑 · 안전결제(추가요금 보관) · 계좌는 RSA+AES로 암호화 |
+| 서버끼리 | 바로 답이 필요한 건 gRPC, "이런 일이 있었어" 알림은 Kafka(아웃박스 패턴으로 이벤트 유실 방지) |
+| 실시간 | WebSocket으로 채팅 · 알림, 앱이 꺼져 있을 땐 FCM |
+| AI | Gemma 4 (Google AI Studio 또는 로컬 Ollama), 둘 다 없으면 카테고리 기준가로 추정 |
+| DB | 서버마다 따로 H2 + Flyway 마이그레이션 |
 
-## 폴더
+만들면서 제일 오래 붙잡고 있던 건 "두 서버에 걸친 거래를 어떻게 꼬이지 않게 하나"였어요.
+결제는 됐는데 물건이 이미 다른 사람과 거래된 경우 같은 걸 하나씩 테스트로 만들어 막았습니다. 세 서버 테스트를 합치면 지금 100개가 넘어요.
 
-```
-sbada/
-├─ sbada-server/   메인 서버: 회원 · 교환 · 채팅 · 알림 + 게이트웨이 (포트 8097)
-├─ sbada-item/     물품 서버: 물건 · 사진 · AI · 추천 · 찜 · GraphQL (포트 8099)
-├─ sbada-payment/  결제 서버: 시연용 지갑 · 안전결제 (포트 8098)
-├─ sbada-proto/    세 서버가 같이 쓰는 gRPC 약속(.proto)
-├─ sbada_app/      Flutter 앱
-├─ docs/           아키텍처·API 명세·DB·알고리즘·상태 규칙·시연 대본
-└─ scripts/        cmd 로 실행·테스트하는 배치 파일
-```
+더 자세한 설계는 [`docs/`](docs/)에 정리해 뒀어요 — [아키텍처](docs/architecture.md), [MSA](docs/msa.md), [가격 매칭 알고리즘](docs/algorithm.md), [거래 상태 규칙](docs/state-rules.md).
 
-## 실행 순서 (cmd)
+---
 
-한 번에 점검하려면 `scripts\run-all-check.bat` 을 더블클릭하세요(서버 테스트 → 서버 실행 → smoke 테스트, 결과는 `logs\`). 서버 종료는 `scripts\stop-server.bat`.
+## 직접 돌려 보기
 
-```bat
-cd C:\dev\projects\sbada\scripts
-test-server.bat        :: 1) 서버 테스트 (JUnit + MockMvc + WebSocket)
-run-server.bat         :: 2) 서버 실행 → 브라우저 http://127.0.0.1:8097/
-smoke-test.bat         :: 3) (새 cmd 창) curl 로 로컬호스트 API 점검 → smoke-result.txt
-setup-app.bat          :: 4) 앱 준비(최초 1회): flutter create(android) · pub get · analyze · test
-run-app.bat            :: 5) 에뮬레이터 실행 상태에서 앱 실행 (API_BASE_URL=http://10.0.2.2:8097)
-demo-send-request.bat  :: 6) 시연: 다른 사용자가 교환 요청 → 에뮬레이터에 푸시 알림
-```
+맥 기준이에요. 폴더 맨 위에 있는 `.command` 파일을 더블클릭하면 돼요.
 
-시연 계정(서버가 처음 켜질 때 자동 생성, 로컬 전용 공개 비밀번호): `minji` · `dohyun` · `junho` · `seoyeon` / `sbada1234`
-(2026-11-25부터 앱은 **이메일 로그인**: `minji@sbada.test` · `admin@sbada.test` … 처럼 `아이디@sbada.test`. 예전 아이디만 쳐도 된다. 직접 확인용 `tester1~3@sbada.test` 는 `테스트계정_만들기.command`)
+1. **`스바다_실행.command`** — Kafka, 서버 3개, iOS 시뮬레이터 앱까지 한 번에 켜요
+2. **`시연계정_만들기.command`** — 교환 20가지 경우가 다 들어 있는 시연 계정을 만들어요
+3. (선택) **`두번째_시뮬레이터_실행.command`** — 시뮬레이터를 하나 더 켜서 두 계정을 나란히 볼 수 있어요
+4. (선택) **`웹배포_서버_공유.command`** — 맥 서버를 인터넷에 잠깐 열고 웹 접속 링크를 만들어요
 
-## AI(Gemma) 연결 — 비밀값은 Git에 올리지 않기
+필요한 것: JDK 21, Flutter, Xcode(iOS) 또는 Android Studio. 명령어로 돌리는 방법은 [`AGENTS.md`](AGENTS.md)에 있어요.
 
-`sbada-server/application-local.properties.example` 을 `application-local.properties` 로 복사해 값을 넣습니다.
-이 파일은 `.gitignore` 에 들어 있어 공개 레포에 올라가지 않습니다. (환경변수 `GEMMA_API_KEY` 로도 가능)
+AI 키 같은 비밀값은 레포에 없어요. `AI키_설정.command`로 넣으면 `.gitignore`된 `application-local.properties`에만 저장돼요. 키가 없어도 기준가 추정으로 앱은 다 돌아가요.
 
-- 클라우드: `sbada.ai.provider=google`, `sbada.ai.google.api-key=...` (Google AI Studio 키)
-- 로컬: `ollama pull gemma4:e4b` 후 `sbada.ai.provider=ollama` (키 불필요)
-- 둘 다 없으면 `fallback`: 카테고리 기준가 × 상태 감가율로 추정(시연이 멈추지 않도록)
+---
 
-자세한 내용은 `docs/` 를 보세요.
+## 아직 아쉬운 점
 
+- 서버를 맥에서 돌리고 있어서, 맥이 꺼지면 웹 버전도 같이 멈춰요. 서버 3개 + Kafka를 무료로 24시간 띄울 곳을 찾는 중이에요.
+- AI 가격은 사진 한 장만으로는 흔들릴 때가 있어요. 사진을 여러 장 올리면 좀 더 정확해져요.
+- 카카오 로그인·지도는 키를 등록한 도메인에서만 동작해요.
 
-## 맥북(macOS)에서 실행하기
-
-Windows 의 `.bat` 과 같은 일을 하는 `.sh` 스크립트가 `scripts/` 에 함께 들어 있습니다(같은 소스, 같은 서버 주소).
-
-**처음 한 번 준비**
-1. JDK 21 설치: `brew install --cask corretto@21` (또는 Temurin 21). 확인: `/usr/libexec/java_home -v 21`
-2. Flutter SDK 설치 후 `flutter doctor` 가 Android toolchain 까지 ✓ 인지 확인
-3. Android Studio → Device Manager 에서 에뮬레이터(AVD) 하나 만들기 (M 시리즈 맥은 **arm64** 이미지)
-4. 압축을 푼 폴더에서 실행 권한 주기: `chmod +x scripts/*.sh sbada-server/gradlew`
-
-**실행 순서 (터미널)**
-```bash
-cd ~/sbada/scripts            # 압축을 푼 위치
-./test-server.sh              # 1) 서버 테스트
-./run-server.sh               # 2) 서버 실행 → http://127.0.0.1:8097/  (종료 Ctrl+C)
-./smoke-test.sh               # 3) (새 터미널 탭) curl 로 로컬호스트 점검 → smoke-result.txt
-./setup-app.sh                # 4) 앱 준비(최초 1회)
-./run-app.sh                  # 5) 에뮬레이터 실행 상태에서 앱 실행
-./demo-send-request.sh        # 6) 시연: 준호 → 민지 교환 요청 → 에뮬레이터 푸시
-```
-한 번에: `./run-all-check.sh` (서버를 백그라운드로 켜 두고 점검, 종료는 `./stop-server.sh`).
-
-에뮬레이터 안의 `10.0.2.2` 는 맥에서도 PC 의 `127.0.0.1` 을 가리키므로 앱 설정은 바꿀 필요가 없습니다.
-AI 키 파일(`application-local.properties`)은 Git 에 올라가지 않으므로 맥에서도 따로 만들어 넣습니다.
-
-## 이어서 작업하는 사람(사람 · AI)에게
-먼저 `AGENTS.md` 와 `docs/handoff/00_읽어주세요.md` 를 읽으세요.
+피드백은 이슈로 남겨 주세요. 🙌
