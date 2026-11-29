@@ -11,8 +11,14 @@ LOG="$ROOT/logs/tunnel.log"; PIDF="$ROOT/logs/tunnel.pid"
 VERCEL="$(tr -d ' \r\n' < "$ROOT/deploy/VERCEL_URL" 2>/dev/null)"; VERCEL="${VERCEL%/}"
 
 # 0) 이미 켜진 터널이 있으면 그 링크를 다시 보여 주거나 끈다
+# 맥이 잠들었다 깨면 무료 터널 주소가 사라진다(Tunnel not found) → 그런 터널은 묻지 않고 끄고 새로 켠다(2026-11-30)
 if [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; then
   OLD="$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$LOG" | tail -1)"
+  if [ -z "$OLD" ] || ! curl -s -o /dev/null -m 6 "$OLD/api/health"; then
+    say "예전 터널이 끊겨 있어요 → 새로 켭니다"; kill "$(cat "$PIDF")" 2>/dev/null; rm -f "$PIDF"; sleep 1
+  fi
+fi
+if [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; then
   say "터널이 이미 켜져 있어요: $OLD"
   read -r -p "그대로 쓸까요? (Enter = 그대로 / n = 끄기 / r = 새로 켜기) " A
   case "$A" in
