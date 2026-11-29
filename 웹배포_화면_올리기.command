@@ -15,10 +15,14 @@ if ! "$ROOT/scripts/build-vercel.sh" RUNTIME; then
 fi
 
 say "2) 깃허브에 올리기(Vercel 이 자동으로 다시 배포)"
-git pull -q --rebase --autostash origin main
+bash "$ROOT/scripts/git_pull_safe.sh" || { say "깃허브 최신 내용을 받지 못했어요(위 메시지 확인)"; read -r -p "Enter"; exit 1; }
 git add deploy/vercel
 if git diff --cached --quiet; then
-  say "바뀐 화면이 없어요(이미 올라가 있음)"
+  if [ "$(git rev-list --count origin/main..HEAD)" -gt 0 ]; then
+    git push -q origin HEAD:main && say "지난번에 못 올린 화면을 올렸어요 → 1~2분 뒤 Vercel 에 반영돼요"
+  else
+    say "바뀐 화면이 없어요(이미 올라가 있음)"
+  fi
 else
   NAME="$(git log -1 --format='%an')"; EMAIL="$(git log -1 --format='%ae')"
   git -c user.name="$NAME" -c user.email="$EMAIL" commit -q -m "웹 배포: Vercel 용 앱 화면 다시 만들기($(date '+%Y-%m-%d %H:%M'))" \

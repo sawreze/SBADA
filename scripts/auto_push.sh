@@ -83,7 +83,7 @@ git -c user.name="${NAME:-sawreze}" -c user.email="${EMAIL:-sawreze@users.norepl
   commit -q -m "자동 저장: 맥에서 바뀐 파일 ${FILES}개 ($(date '+%Y-%m-%d %H:%M'))" -m "$FIRST" || { say "커밋 실패"; exit 1; }
 fi
 
-if ! git pull -q --rebase --autostash origin main >> "$LOG" 2>&1; then
+if ! bash "$ROOT/scripts/git_pull_safe.sh" >> "$LOG" 2>&1; then
   git rebase --abort >/dev/null 2>&1
   say "⚠️ 깃허브 최신 내용과 겹치는 수정이 있어 합치지 못했어요(커밋은 맥에 남아 있어요). 다음 차례에 다시 시도해요"
   exit 1
