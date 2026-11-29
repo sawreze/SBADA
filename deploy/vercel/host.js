@@ -1,6 +1,6 @@
-// 쓰바다 웹 시연 페이지 — '웹 | 휴대폰' 전환 (GSAP) · 2026-11-30 사용자 요청
+// 쓰바다 웹 시연 페이지 — '웹 | 아이패드 | 휴대폰' 전환 (GSAP) · 2026-11-30 사용자 요청
 //  - 앱(Flutter)은 /app/ 을 iframe 하나로 띄우고, 전환할 때 iframe 을 옮기지 않고 모양만 바꾼다(로그인 · 화면 상태 유지).
-//  - 앱에는 postMessage 로 "휴대폰 틀 안이에요"를 알려 준다 → 앱이 iOS 디자인 + 상태 표시줄 자리 비우기(WebFrame).
+//  - 앱에는 postMessage 로 "지금 어떤 기기 틀 안이에요"를 알려 준다 → 앱이 iOS 디자인 · 상태 표시줄 여백 · 배치를 바꾼다.
 //  - 접속 링크의 ?server= 는 그대로 앱에 넘긴다(맥 서버 터널 주소).
 (function () {
   const body = document.body;
@@ -11,43 +11,46 @@
   const trail = document.getElementById('trail');
   const buttons = Array.from(seg.querySelectorAll('button'));
   const hasGsap = typeof window.gsap !== 'undefined';
-  const PHONE_W = 420, PHONE_H = 874; // host.css 의 아이폰 틀 크기
+  const MODES = ['web', 'tablet', 'phone'];
+  const FRAME = { phone: { w: 420, h: 874 }, tablet: { w: 866, h: 1226 } }; // host.css 의 기기 틀 크기
   const small = () => window.innerWidth <= 700; // 실제 휴대폰 · 좁은 창은 전환 없이 앱만
 
   let mode = 'web';
-  try { if (localStorage.getItem('sbada.viewMode') === 'phone') mode = 'phone'; } catch (e) { /* 무시 */ }
+  try { const saved = localStorage.getItem('sbada.viewMode'); if (MODES.includes(saved)) mode = saved; } catch (e) { /* 무시 */ }
   if (small()) mode = 'web';
 
-  // ── 앱 iframe 주소: 이 페이지의 ?server= 등을 그대로 넘기고, 처음 모양(phone=1)을 붙인다 ──
+  // ── 앱 iframe 주소: 이 페이지의 ?server= 등을 그대로 넘기고, 처음 틀(frame=phone|tablet)을 붙인다 ──
   const q = new URLSearchParams(location.search);
-  if (mode === 'phone') q.set('phone', '1'); else q.delete('phone');
+  q.delete('phone'); q.delete('frame');
+  if (mode !== 'web') q.set('frame', mode);
   const qs = q.toString();
   app.src = '/app/' + (qs ? '?' + qs : '');
 
-  function tellApp(isPhone) {
-    try { app.contentWindow.postMessage({ source: 'sbada-host', type: 'phone', value: isPhone }, location.origin); } catch (e) { /* 무시 */ }
+  const frameOf = (m) => (m === 'web' ? '' : m);
+  function tellApp(m) {
+    try { app.contentWindow.postMessage({ source: 'sbada-host', type: 'frame', value: frameOf(m) }, location.origin); } catch (e) { /* 무시 */ }
   }
-  app.addEventListener('load', () => { tellApp(mode === 'phone'); try { app.contentWindow.focus(); } catch (e) { /* 무시 */ } });
+  app.addEventListener('load', () => { tellApp(mode); try { app.contentWindow.focus(); } catch (e) { /* 무시 */ } });
   // 앱(Flutter)이 다 켜지면 'ready' 를 보낸다 → 지금 모양을 다시 알려 준다
   window.addEventListener('message', (e) => {
-    if (e.origin === location.origin && e.data && e.data.source === 'sbada-app' && e.data.type === 'ready') tellApp(mode === 'phone');
+    if (e.origin === location.origin && e.data && e.data.source === 'sbada-app' && e.data.type === 'ready') tellApp(mode);
   });
 
-  // ── 휴대폰 틀 크기: 위 막대 아래 공간에 맞춰 키우고 줄인다 ──
-  function phoneScale() {
+  // ── 기기 틀 크기: 위 막대 아래 공간에 맞춰 키우고 줄인다 ──
+  function frameScale(m) {
+    const f = FRAME[m]; if (!f) return 1;
     const barH = body.classList.contains('fs') ? 0 : 64;
     const pad = Math.max(18, Math.min(window.innerWidth, window.innerHeight) * 0.03);
-    const s = Math.min((window.innerHeight - barH - pad * 2) / PHONE_H, (window.innerWidth - pad * 2) / PHONE_W);
-    return Math.max(0.35, Math.min(1, s));
+    const s = Math.min((window.innerHeight - barH - pad * 2) / f.h, (window.innerWidth - pad * 2) / f.w);
+    return Math.max(0.3, Math.min(1, s));
   }
   function fit() {
-    if (mode !== 'phone' || small()) return;
-    if (hasGsap) gsap.set(device, { scale: phoneScale() }); else device.style.transform = `scale(${phoneScale()})`;
+    if (mode === 'web' || small()) return;
+    if (hasGsap) gsap.set(device, { scale: frameScale(mode) }); else device.style.transform = `scale(${frameScale(mode)})`;
   }
 
   function applyMode(m) {
-    body.classList.toggle('mode-phone', m === 'phone');
-    body.classList.toggle('mode-web', m !== 'phone');
+    MODES.forEach((x) => body.classList.toggle('mode-' + x, x === m));
     buttons.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
   }
 
@@ -56,7 +59,9 @@
     const btn = buttons.find((b) => b.dataset.mode === m);
     const x = btn.offsetLeft - 4, w = btn.offsetWidth;
     if (!hasGsap || instant) {
-      [blob, trail].forEach((el) => { el.style.width = w + 'px'; el.style.transform = `translateX(${x}px)`; });
+      [blob, trail].forEach((el) => {
+        if (hasGsap) gsap.set(el, { x, width: w }); else { el.style.width = w + 'px'; el.style.transform = `translateX(${x}px)`; }
+      });
       return;
     }
     gsap.to(blob, { x, width: w, duration: 0.9, ease: 'elastic.out(1.15, 0.42)' });
@@ -67,33 +72,38 @@
 
   // ── 기기 전환 애니메이션 ──
   let busy = false;
+  function popIn(m, tl) {
+    // 기기가 아래에서 탄성 있게 튀어 오르고, 옆 버튼 · 상태 표시줄이 차례로 톡톡
+    const s = frameScale(m);
+    tl.fromTo(device,
+      { autoAlpha: 0, y: 140, rotation: m === 'phone' ? -7 : -3, scale: s * 0.78 },
+      { autoAlpha: 1, y: 0, rotation: 0, scale: s, duration: 1.15, ease: 'elastic.out(1, 0.55)' })
+      .fromTo('.btn-side', { scaleY: 0 }, { scaleY: 1, duration: 0.5, stagger: 0.05, ease: 'back.out(3)', clearProps: 'transform' }, '-=0.85')
+      .fromTo(['.island', '.cam', '.status .time', '.status .icons', '.home-bar'],
+        { autoAlpha: 0, y: -8 }, { autoAlpha: 1, y: 0, duration: 0.4, stagger: 0.06, ease: 'back.out(2.5)', clearProps: 'transform,opacity,visibility' }, '-=0.8');
+  }
   function switchTo(m) {
     if (m === mode || busy) return;
     try { localStorage.setItem('sbada.viewMode', m); } catch (e) { /* 무시 */ }
     moveBlob(m);
-    if (!hasGsap) { mode = m; applyMode(m); tellApp(m === 'phone'); fit(); return; }
+    const from = mode;
+    if (!hasGsap) { mode = m; applyMode(m); tellApp(m); fit(); return; }
     busy = true;
     const tl = gsap.timeline({ onComplete: () => { busy = false; try { app.contentWindow.focus(); } catch (e) { /* 무시 */ } } });
-    if (m === 'phone') {
-      // 넓은 화면이 살짝 눌려 사라지고 → 아이폰이 아래에서 탄성 있게 튀어 오른다
-      tl.to(device, { scale: 0.94, autoAlpha: 0, duration: 0.26, ease: 'power2.in' })
-        .add(() => { mode = 'phone'; applyMode('phone'); tellApp(true); })
-        .fromTo(device,
-          { autoAlpha: 0, y: 140, rotation: -7, scale: phoneScale() * 0.78 },
-          { autoAlpha: 1, y: 0, rotation: 0, scale: phoneScale(), duration: 1.15, ease: 'elastic.out(1, 0.55)' })
-        .from('.btn-side', { scaleY: 0, duration: 0.5, stagger: 0.05, ease: 'back.out(3)' }, '-=0.85')
-        .from(['.island', '.status .time', '.status .icons', '.home-bar'],
-          { autoAlpha: 0, y: -8, duration: 0.4, stagger: 0.06, ease: 'back.out(2.5)' }, '-=0.8');
+    // 1) 지금 모양이 빠진다: 웹은 살짝 눌려 사라지고, 기기는 기울며 떨어진다
+    if (from === 'web') tl.to(device, { scale: 0.94, autoAlpha: 0, duration: 0.26, ease: 'power2.in' });
+    else tl.to(device, { y: 90, rotation: 5, scale: frameScale(from) * 0.82, autoAlpha: 0, duration: 0.38, ease: 'back.in(1.7)' });
+    // 2) 모양을 바꾸고 앱에 알린다(새로고침 없음)
+    tl.add(() => {
+      mode = m; applyMode(m); tellApp(m);
+      gsap.set(device, { clearProps: 'transform,opacity,visibility' });
+    });
+    // 3) 새 모양이 들어온다: 기기는 튀어 오르고, 웹은 살짝 튕기며 펼쳐진다
+    if (m === 'web') {
+      tl.fromTo(device, { autoAlpha: 0, scale: 0.955, y: 26 },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.85, ease: 'elastic.out(1, 0.7)', clearProps: 'transform' });
     } else {
-      // 아이폰이 기울며 떨어지고 → 넓은 화면이 살짝 튕기며 펼쳐진다
-      tl.to(device, { y: 90, rotation: 5, scale: phoneScale() * 0.82, autoAlpha: 0, duration: 0.38, ease: 'back.in(1.7)' })
-        .add(() => {
-          mode = 'web'; applyMode('web'); tellApp(false);
-          gsap.set(device, { clearProps: 'transform,opacity,visibility' });
-        })
-        .fromTo(device,
-          { autoAlpha: 0, scale: 0.955, y: 26 },
-          { autoAlpha: 1, scale: 1, y: 0, duration: 0.85, ease: 'elastic.out(1, 0.7)', clearProps: 'transform' });
+      popIn(m, tl);
     }
   }
 
@@ -112,7 +122,7 @@
     seg.addEventListener('pointermove', (e) => {
       const r = seg.getBoundingClientRect();
       const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-      gsap.to(seg, { x: dx * 0.12, y: dy * 0.3, duration: 0.45, ease: 'power3.out' });
+      gsap.to(seg, { x: dx * 0.1, y: dy * 0.3, duration: 0.45, ease: 'power3.out' });
     });
     seg.addEventListener('pointerleave', () => gsap.to(seg, { x: 0, y: 0, duration: 0.9, ease: 'elastic.out(1.2, 0.35)' }));
   }
@@ -123,20 +133,25 @@
   fit();
   if (hasGsap) {
     gsap.from('.topbar', { y: -70, duration: 0.8, ease: 'elastic.out(1, 0.7)' });
-    gsap.from(device, mode === 'phone'
-      ? { autoAlpha: 0, y: 120, scale: phoneScale() * 0.8, duration: 1.2, ease: 'elastic.out(1, 0.6)', delay: 0.1 }
-      : { autoAlpha: 0, y: 24, duration: 0.6, ease: 'power2.out', delay: 0.1, clearProps: 'transform' });
+    if (mode === 'web') gsap.from(device, { autoAlpha: 0, y: 24, duration: 0.6, ease: 'power2.out', delay: 0.1, clearProps: 'transform' });
+    else { const tl = gsap.timeline({ delay: 0.1 }); popIn(mode, tl); }
   }
   window.addEventListener('resize', () => {
-    if (small() && mode === 'phone') { mode = 'web'; applyMode('web'); tellApp(false); if (hasGsap) gsap.set(device, { clearProps: 'all' }); }
+    if (small() && mode !== 'web') { mode = 'web'; applyMode('web'); tellApp('web'); if (hasGsap) gsap.set(device, { clearProps: 'all' }); }
     fit();
     moveBlob(mode, true);
   });
   document.fonts && document.fonts.ready.then(() => moveBlob(mode, true));
 
-  // ── 상태 표시줄 시계(실제 시각) ──
+  // ── 상태 표시줄 시계 · 날짜(실제 시각) ──
   const time = document.getElementById('time');
-  function tick() { const d = new Date(); time.textContent = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; }
+  const date = document.getElementById('date');
+  const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  function tick() {
+    const d = new Date();
+    time.textContent = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
+    date.textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${DAYS[d.getDay()]})`;
+  }
   tick(); setInterval(tick, 10000);
 
   // ── 전체화면 ──
