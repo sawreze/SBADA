@@ -9,7 +9,9 @@ import 'services/push_service.dart';
 import 'services/theme_controller.dart';
 import 'theme/app_theme.dart';
 import 'util/apple.dart';
+import 'util/host_bridge.dart';
 import 'widgets/expand_route.dart';
+import 'widgets/web_layout.dart';
 
 /// 스바다 앱 시작점.
 ///   flutter run -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:8097
@@ -17,6 +19,9 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // 2026-11-29 Vercel 배포: 웹 링크의 ?server= 로 서버 주소를 받는다(RUNTIME 빌드일 때만)
   await AppConfig.load();
+  listenHost((type, value) {
+    if (type == 'phone') AppConfig.phoneFrame.value = value;
+  });
   if (AppConfig.missingRuntimeServer) {
     runApp(const _NoServerApp());
     return;
@@ -50,6 +55,8 @@ class _SbadaAppState extends State<SbadaApp> {
   void initState() {
     super.initState();
     Sb.darkMode.addListener(_onThemeChanged);
+    // 2026-11-30 웹 시연 페이지의 '웹 | 휴대폰' 전환: 새로고침 없이 모양(iOS 디자인 · 틀 여백)만 바꾼다
+    AppConfig.phoneFrame.addListener(_onThemeChanged);
     // 토큰이 만료되면(401) 로그인 화면으로 돌아간다
     widget.services.api.onUnauthorized = () async {
       if (_handlingUnauthorized) return;
@@ -67,6 +74,7 @@ class _SbadaAppState extends State<SbadaApp> {
   @override
   void dispose() {
     Sb.darkMode.removeListener(_onThemeChanged);
+    AppConfig.phoneFrame.removeListener(_onThemeChanged);
     super.dispose();
   }
 
@@ -88,10 +96,13 @@ class _SbadaAppState extends State<SbadaApp> {
       scrollBehavior: const _SbScroll(),
       // iOS: 손가락이 닿은 목록 칸을 기억해 두었다가, 열리는 화면이 그 칸에서 퍼져 나오게 한다
       // BackdropGroup: 한 화면의 유리(BackdropFilter.grouped)들이 뒤 화면을 한 번만 읽어 함께 흐리게 한다(유리가 여러 개여도 가벼움)
-      builder: (context, child) => BackdropGroup(
-        child: Apple.on
-            ? Listener(behavior: HitTestBehavior.translucent, onPointerDown: (e) => ExpandOrigin.capture(e.position), child: child)
-            : child!,
+      // 2026-11-30 웹: 화면 폭에 맞춘 바깥 칸 · 휴대폰 시연 틀 안 여백(WebFrame)
+      builder: (context, child) => WebFrame(
+        child: BackdropGroup(
+          child: Apple.on
+              ? Listener(behavior: HitTestBehavior.translucent, onPointerDown: (e) => ExpandOrigin.capture(e.position), child: child)
+              : child!,
+        ),
       ),
       home: widget.home ?? SplashGate(services: widget.services),
     );

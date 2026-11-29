@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../config.dart';
+
 /// 아이폰(iOS)일 때만 켜는 디자인(리퀴드 글래스 · 펼쳐지는 화면 전환 · 눌림 효과 · 햅틱).
 /// 안드로이드는 지금 모습 그대로 둔다.
 ///
@@ -24,7 +26,10 @@ class Apple {
   @visibleForTesting
   static bool? debugOverride;
 
-  static bool get on => debugOverride ?? (_webPreview || (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS));
+  /// 웹 시연 페이지의 '휴대폰' 모드(아이폰 틀 안)에서도 iOS 디자인으로 보여 준다(2026-11-30)
+  static bool get on =>
+      debugOverride ??
+      (_webPreview || AppConfig.phoneFrame.value || (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS));
 
   /// 가벼운 '톡' 진동(탭 이동 · 선택)
   static void tick() {

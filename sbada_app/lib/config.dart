@@ -17,6 +17,12 @@ class AppConfig {
   );
   static const _prefKey = 'runtime_server_url';
 
+  /// 웹 시연 페이지의 '휴대폰' 모드(휴대폰 틀 안에서 도는 중)인지. 주소의 ?phone=1 로 시작하고,
+  /// 그 뒤로는 시연 페이지가 보내는 메시지(host_bridge)로 바뀐다. 켜지면 iOS 디자인 + 상태 표시줄 자리 비우기.
+  /// 2026-11-30 사용자 요청
+  static final ValueNotifier<bool> phoneFrame =
+      ValueNotifier(kIsWeb && Uri.base.queryParameters['phone'] == '1');
+
   /// 서버 주소(끝에 / 없음). 앱 시작 때 [load] 가 RUNTIME 값을 채운다.
   static String apiBaseUrl =
       kIsWeb && _apiBaseUrlDefine == 'ORIGIN' ? Uri.base.origin : _apiBaseUrlDefine;

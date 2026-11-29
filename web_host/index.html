@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>쓰바다 · 쓰던 물건으로 세상을 바꾸다</title>
+    <meta name="description" content="사진만 찍으면 AI가 중고 시세로 값을 매겨 주고, 비슷한 값의 물건을 가진 이웃과 바로 바꾸는 물물교환 앱" />
+    <link rel="icon" href="/app/favicon.png" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+    <link rel="stylesheet" href="/host.css?v=2026.11.30-1" />
+  </head>
+  <!-- 2026-11-30 사용자 요청: 웹 화면 + 위쪽 '웹 | 휴대폰' 전환(GSAP).
+       앱(Flutter, /app/)은 iframe 하나로만 띄우고, 전환할 때 iframe 을 옮기지 않고 모양만 바꿔서 로그인 · 화면 상태가 그대로 남는다. -->
+  <body class="mode-web">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <!-- 끈적한(goo) 효과: 알약 두 개가 붙었다 떨어질 때 액체처럼 늘어나 보이게 -->
+      <filter id="goo">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur" />
+        <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" result="goo" />
+        <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+      </filter>
+    </svg>
+
+    <div class="bg-blob b1"></div><div class="bg-blob b2"></div><div class="bg-blob b3"></div>
+
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="쓰바다 처음으로">
+        <img src="/app/assets/assets/app_logo.png" alt="" width="34" height="34" />
+        <span class="brand-text"><b>쓰바다</b><small>쓰던 물건으로 세상을 바꾸다</small></span>
+      </a>
+
+      <div class="seg" id="seg" role="tablist" aria-label="화면 모양">
+        <div class="seg-goo" aria-hidden="true"><span class="blob" id="blob"></span><span class="blob trail" id="trail"></span></div>
+        <button type="button" role="tab" data-mode="web" aria-selected="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>웹
+        </button>
+        <button type="button" role="tab" data-mode="phone" aria-selected="false">
+          <svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></svg>휴대폰
+        </button>
+      </div>
+
+      <div class="actions">
+        <a class="ghost" href="https://github.com/sawreze/SBADA" target="_blank" rel="noopener">GitHub</a>
+        <button type="button" class="ghost" id="fs">전체화면</button>
+      </div>
+    </header>
+
+    <!-- 웹: 위 막대 아래를 꽉 채움 / 휴대폰: 아이폰 틀(390 × 844 화면) 안 -->
+    <div class="device" id="device">
+      <span class="btn-side btn-action" aria-hidden="true"></span>
+      <span class="btn-side btn-vol-up" aria-hidden="true"></span>
+      <span class="btn-side btn-vol-down" aria-hidden="true"></span>
+      <span class="btn-side btn-power" aria-hidden="true"></span>
+      <div class="bezel">
+        <div class="screen">
+          <iframe id="app" title="쓰바다 앱" allow="geolocation; clipboard-write; fullscreen; payment"></iframe>
+          <div class="status" aria-hidden="true">
+            <span class="time" id="time">9:41</span>
+            <span class="island"></span>
+            <span class="icons">
+              <svg viewBox="0 0 18 12" class="sig"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+              <svg viewBox="0 0 16 12" class="wifi"><path d="M8 11.6 5.6 9.2a3.4 3.4 0 0 1 4.8 0L8 11.6Z"/><path d="M3.4 7a6.6 6.6 0 0 1 9.2 0l-1.3 1.3a4.8 4.8 0 0 0-6.6 0L3.4 7Z"/><path d="M1.1 4.7a9.8 9.8 0 0 1 13.8 0l-1.3 1.3a8 8 0 0 0-11.2 0L1.1 4.7Z"/></svg>
+              <span class="batt"><i></i></span>
+            </span>
+          </div>
+          <span class="home-bar" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <script src="/host.js?v=2026.11.30-1"></script>
+  </body>
+</html>

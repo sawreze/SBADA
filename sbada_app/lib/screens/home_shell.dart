@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../services/app_services.dart';
+import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/pointer_shield.dart';
+import '../widgets/web_layout.dart';
 import 'chat_list_screen.dart';
 import 'feed_screen.dart';
 import 'map_screen.dart';
@@ -30,12 +32,17 @@ class _HomeShellState extends State<HomeShell> {
   late final List<Widget> _pages;
   late final List<GlassTab> _tabs;
 
+  /// 웹 넓은 화면: 탭마다 따로 쓰는 화면 쌓기(상세 · 채팅이 왼쪽 메뉴를 가리지 않고 가운데 칸 안에서 열린다)
+  final List<GlobalKey<NavigatorState>> _navKeys = List.generate(4, (_) => GlobalKey<NavigatorState>());
+
   @override
   void initState() {
     super.initState();
     final s = widget.services;
     s.startRealtime();
     s.push.opened.addListener(_onPushOpened);
+    // 웹: 로그인 뒤 화면이 떠 있음을 바깥 칸(WebFrame)에 알린다(그려지는 중에 바꾸지 않게 한 박자 뒤에)
+    WidgetsBinding.instance.addPostFrameCallback((_) => WebLayout.shellActive.value = true);
     _pages = [
       FeedScreen(services: s),
       MapScreen(services: s),
@@ -53,6 +60,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void dispose() {
     widget.services.push.opened.removeListener(_onPushOpened);
+    WidgetsBinding.instance.addPostFrameCallback((_) => WebLayout.shellActive.value = false);
     super.dispose();
   }
 
@@ -72,7 +80,11 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Future<void> _register() async {
-    final created = await Navigator.of(context).push<bool>(
+    // 웹 넓은 화면: 홈 칸으로 옮겨서 그 안에서 연다
+    final wide = WebLayout.isWide(context);
+    if (wide && _index != 0) _select(0);
+    final nav = wide ? (_navKeys[0].currentState ?? Navigator.of(context)) : Navigator.of(context);
+    final created = await nav.push<bool>(
       appRoute(builder: (_) => RegisterItemScreen(services: widget.services)),
     );
     if (created == true) widget.services.itemsChanged.value++;
@@ -88,8 +100,44 @@ class _HomeShellState extends State<HomeShell> {
     s.refreshBadges();
   }
 
+  /// 웹 넓은 화면의 탭 한 칸: 자기 화면 쌓기(Navigator) + 지도 말고는 읽기 좋은 폭으로 가운데
+  Widget _wideTab(int i) {
+    final nav = Navigator(
+      key: _navKeys[i],
+      onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => _pages[i]),
+    );
+    if (i == 1) return nav; // 동네지도는 넓을수록 좋다
+    return Center(
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: WebLayout.contentMaxWidth),
+        decoration: BoxDecoration(
+          color: Sb.base,
+          border: Border.symmetric(vertical: BorderSide(color: Sb.line)),
+        ),
+        child: nav,
+      ),
+    );
+  }
+
+  Widget _buildWide(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Sb.bg,
+      body: Row(children: [
+        WebSideBar(tabs: _tabs, index: _index, onTap: _select, onRegister: _register),
+        Expanded(
+          child: IndexedStack(index: _index, children: [
+            for (var i = 0; i < _pages.length; i++)
+              _opened.contains(i) ? TickerMode(enabled: i == _index, child: _wideTab(i)) : const SizedBox.shrink(),
+          ]),
+        ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    // 2026-11-30 웹 넓은 화면(가로 900 이상): 아래 탭바 대신 왼쪽 메뉴
+    if (WebLayout.isWide(context)) return _buildWide(context);
     return Scaffold(
       // 목록이 유리 탭바 뒤로 비쳐 보이도록 몸통을 탭바 아래까지 늘린다
       extendBody: true,
