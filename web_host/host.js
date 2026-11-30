@@ -20,11 +20,23 @@
   if (small()) mode = 'web';
 
   // ── 앱 iframe 주소: 이 페이지의 ?server= 등을 그대로 넘기고, 처음 틀(frame=phone|tablet)을 붙인다 ──
+  //  ?server= 가 없으면 /server.json(맥의 웹배포_서버_공유.command 가 지금 터널 주소를 적어 올림)에서 받는다
+  //  → 터널이 다시 켜져 주소가 바뀌어도 https://sbada-bluesky22.vercel.app 하나로 계속 들어올 수 있다
   const q = new URLSearchParams(location.search);
   q.delete('phone'); q.delete('frame');
   if (mode !== 'web') q.set('frame', mode);
-  const qs = q.toString();
-  app.src = '/app/' + (qs ? '?' + qs : '');
+  function loadApp() {
+    const qs = q.toString();
+    app.src = '/app/' + (qs ? '?' + qs : '');
+  }
+  if (q.get('server')) loadApp();
+  else {
+    fetch('/server.json', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (j && /^https:\/\//.test(j.server || '')) q.set('server', j.server); })
+      .catch(() => {})
+      .finally(loadApp);
+  }
 
   const frameOf = (m) => (m === 'web' ? '' : m);
   function tellApp(m) {

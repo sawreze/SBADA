@@ -56,6 +56,15 @@ if [ -z "$URL" ]; then say "터널 주소를 못 받았어요 — logs/tunnel.lo
 for i in $(seq 1 20); do curl -s -o /dev/null -m 3 "$URL/api/health" && break; sleep 1; done
 say "서버 인터넷 주소: $URL"
 
+# 3-2) 지금 터널 주소를 Vercel 에 올린다(deploy/vercel/server.json) → 주소 없이 https://sbada-bluesky22.vercel.app 로 들어와도 연결됨
+#      (2026-11-30: 맥이 잠들면 무료 터널 주소가 바뀌어 예전 링크가 끊기던 문제)
+printf '{ "server": "%s", "updated": "%s" }\n' "$URL" "$(date '+%Y-%m-%d %H:%M')" > "$ROOT/deploy/vercel/server.json"
+( cd "$ROOT" && bash scripts/git_pull_safe.sh >/dev/null 2>&1; git add deploy/vercel/server.json \
+  && git -c user.name="$(git log -1 --format='%an')" -c user.email="$(git log -1 --format='%ae')" \
+       commit -q -m "웹 배포: 서버 주소(터널) 갱신 $(date '+%Y-%m-%d %H:%M')" deploy/vercel/server.json \
+  && git push -q origin HEAD:main ) && say "Vercel 에 서버 주소를 올렸어요(1분쯤 뒤 반영) → 링크 없이 ${VERCEL:-Vercel 주소} 로 들어와도 돼요" \
+  || say "서버 주소를 깃허브에 올리지 못했어요(아래 링크는 그대로 쓸 수 있어요)"
+
 # 4) 접속 링크
 if [ -z "$VERCEL" ]; then
   say "deploy/VERCEL_URL 에 Vercel 주소가 없어요. 링크는: (Vercel 주소)/?server=$URL"

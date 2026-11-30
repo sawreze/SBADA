@@ -11,8 +11,8 @@ SERVER="${1:-RUNTIME}"
 OUT="$ROOT/deploy/vercel"
 cd "$ROOT/sbada_app"
 flutter build web --release --base-href /app/ --no-web-resources-cdn --dart-define=API_BASE_URL="$SERVER" || { echo "[실패] 웹 빌드 오류. 위 메시지를 확인하세요."; exit 1; }
-# vercel.json 은 남기고 나머지를 새로 채운다
-find "$OUT" -mindepth 1 -maxdepth 1 ! -name vercel.json -exec rm -rf {} +
+# vercel.json · server.json(지금 서버 터널 주소) 은 남기고 나머지를 새로 채운다
+find "$OUT" -mindepth 1 -maxdepth 1 ! -name vercel.json ! -name server.json -exec rm -rf {} +
 mkdir -p "$OUT/app"
 cp -R build/web/. "$OUT/app/"
 cp "$ROOT/web_host/index.html" "$ROOT/web_host/host.css" "$ROOT/web_host/host.js" "$OUT/"

@@ -129,7 +129,10 @@ class _BrandPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = MediaQuery.sizeOf(context).height;
-    return DecoratedBox(
+    // Navigator 바깥(MaterialApp.builder)이라 Material 이 없다 → 글자에 노란 밑줄이 생기지 않게 깔아 준다
+    return Material(
+      type: MaterialType.transparency,
+      child: DecoratedBox(
       decoration: const BoxDecoration(gradient: gradient),
       child: LayoutBuilder(
         builder: (context, c) => Padding(
@@ -156,13 +159,29 @@ class _BrandPanel extends StatelessWidget {
               const _Feature('📸', '사진 한 장으로 AI 가격 분석', '새 제품 가격에서 얼마나 내려왔는지 이유까지'),
               const _Feature('🔄', '비슷한 가격대 자동 매칭', '값이 조금 다르면 추가요금으로 맞춰요'),
               const _Feature('🚚', '채팅 안에서 끝까지', '수락 → 결제 → 운송장 → 배송 → 후기'),
-              if (h > 760) ...[
-                SizedBox(height: h * 0.03),
-                Flexible(child: Image.asset('assets/start/start_illust.png', fit: BoxFit.contain, alignment: Alignment.centerLeft)),
-              ],
+              SizedBox(height: h * 0.03),
+              // 시연 계정 안내(오른쪽 앱 칸에서 '이메일로 로그인')
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 14, 18, 14),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.white),
+                ),
+                child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text('🔑', style: TextStyle(fontSize: 20)),
+                  SizedBox(width: 12),
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text('시연 계정으로 둘러보기', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: ink)),
+                    SizedBox(height: 2),
+                    Text('demo@sbada.test  ·  sbada1234', style: TextStyle(fontSize: 14, color: Color(0xFF3A5246))),
+                  ]),
+                ]),
+              ),
             ],
           ),
         ),
+      ),
       ),
     );
   }
